@@ -44,14 +44,21 @@ it('recovers from failed setup and starts the plugin cold and warm without brows
   const home = mkdtempSync(join(tmpdir(), 'showrunner user-'));
   const { command, args } = JSON.parse(readFileSync(join(root, 'plugin.json'), 'utf8')).mcpServers.showrunner;
   const launcher = args.map(arg => arg.replace('${PLUGIN_ROOT}', root));
+  // Windows runners set NPM_CONFIG_CACHE. Node passes only the first spelling
+  // of a case-insensitive key to a Windows child, so remove all aliases first.
+  const inherited = Object.entries(process.env);
+  const cache = inherited.find(([key]) => key.toLowerCase() === 'npm_config_cache')?.[1];
   const env = {
-    ...process.env, HOME: home, USERPROFILE: home, TRANSPORT: 'http',
+    ...Object.fromEntries(inherited.filter(([key]) => !/^npm_config_(cache|offline)$/i.test(key))),
+    ...(cache && { npm_config_cache: cache }),
+    HOME: home, USERPROFILE: home, TRANSPORT: 'http',
     PLAYWRIGHT_BROWSERS_PATH: join(home, 'browsers'), npm_config_offline: 'true',
   };
   const emptyCache = { ...env, npm_config_cache: join(home, 'empty') };
   try {
     const failed = spawnSync(command, [...launcher, '--setup'], { cwd: home, env: emptyCache, encoding: 'utf8' });
-    expect(failed.status).not.toBe(0);
+    expect(failed.status, failed.stderr).toBe(1);
+    expect(failed.stderr).toContain('ENOTCACHED');
     expect(failed.stderr).toContain('--setup');
     expect(failed.stdout).toBe('');
 
