@@ -7,10 +7,10 @@
  * data-schema tables.
  *
  * Usage:
- *   npx tsx scripts/generate-scene-catalog.ts
+ *   npm run generate:catalog
  *     # render only missing GIFs + regenerate markdown
- *   npx tsx scripts/generate-scene-catalog.ts --skip-gifs   # regenerate markdown only
- *   npx tsx scripts/generate-scene-catalog.ts --refresh-gifs # re-render all GIFs + regenerate markdown
+ *   npm run generate:catalog:md-only        # regenerate markdown only
+ *   npm run generate:catalog -- --refresh-gifs # re-render all GIFs + regenerate markdown
  */
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';

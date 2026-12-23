@@ -15,23 +15,31 @@ permissions:
   contents: write
 
 jobs:
+  dependencies:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/dependencies.yml
+
   generate-catalog:
+    needs: dependencies
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: '20'
           cache: 'npm'
 
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --ignore-scripts --no-audit
 
       - name: Install Playwright Chromium
-        run: npx playwright install chromium --with-deps
+        run: node node_modules/playwright/cli.js install chromium --with-deps
 
       - name: Install ffmpeg
         run: sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -40,7 +48,7 @@ jobs:
         run: npm run build
 
       - name: Generate scene GIFs and catalog
-        run: npx tsx scripts/generate-scene-catalog.ts
+        run: npm run generate:catalog
 
       - name: Check for changes
         id: diff
@@ -54,8 +62,11 @@ jobs:
 
       - name: Commit and push
         if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git commit -m "docs: auto-update scene catalog [skip ci]"
+          gh auth setup-git
           git push

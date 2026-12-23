@@ -20,6 +20,61 @@
 
 No Remotion. No subscription. No framework lock-in. Just Playwright frames, GSAP timelines, D3 charts, and ffmpeg encoding.
 
+## Install the GitHub Copilot plugin
+
+The **Showrunner** plugin includes the `showrunner-video` skill, its reference guides, and a local MCP server. You need **Git** and **Node.js 20+ with npm** on the machine running Copilot. You don't need a GitHub Packages token, a global npm install, or a separate MCP entry.
+
+### What gets installed
+
+The plugin runs code from this repository **as your local user**. Review the [launcher](scripts/start-mcp.mjs), [direct dependencies](package.json), and [full dependency lockfile](package-lock.json) before enabling it.
+
+| When | What Showrunner installs |
+|---|---|
+| First launch | Server and validation libraries (MCP SDK, Express, Zod), rendering libraries (Handlebars, GSAP, D3, Playwright), and their npm dependencies. |
+| First launch | The development dependencies used by this source checkout: TypeScript, type definitions, `tsx`, and Vitest. Setup compiles the server locally; it doesn't run the test suite. |
+| First launch, optional | The Azure Speech SDK is installed by default. Narration requires separate credentials. |
+| First MP4 or GIF render | If missing, Playwright downloads its matching Chromium headless shell and supporting binaries into its browser cache. Set `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` to prevent automatic downloads. |
+
+**Install [FFmpeg](https://ffmpeg.org/download.html) separately** for MP4/GIF encoding and narration. Showrunner runs the executable directly, without an npm wrapper. Check `ffmpeg -version` on your `PATH`, or set `FFMPEG_PATH` to the full path of a trusted executable. Use a build with `libx264` for MP4 and `libmp3lame` and AAC for narration. Playwright's helper binary doesn't replace it. Listing, validation, and HTML previews need neither Chromium nor FFmpeg.
+
+The launcher uses `npm ci --ignore-scripts` to install locked packages without running their install scripts, then runs Showrunner's build. It stores the result in `.cache/showrunner` under your home directory, not in your project. Unchanged installations can restart offline. [How dependency updates are checked](#dependency-checks).
+
+### Add the plugin
+
+**Copilot app:** Open **Customize** and select marketplace settings next to the marketplace dropdown. Add `https://github.com/JinLee794/Showrunner.git`, then search for **Showrunner** and click **Install**.
+
+**Copilot CLI:** Run these commands in a terminal:
+
+```sh
+copilot plugin marketplace add JinLee794/Showrunner
+copilot plugin install showrunner@showrunner-plugins
+```
+
+If you previously added a `showrunner` server manually, disable that entry so it doesn't shadow the plugin. Start a new Copilot session and try:
+
+> Use Showrunner's `list_scene_types` tool and tell me which themes are installed.
+
+### Slow networks and troubleshooting
+
+If the client times out during setup, run the relevant command in a terminal as the same user, then restart the MCP server. Replace `<plugin-root>` with the `PLUGIN_ROOT` path from `copilot mcp get showrunner --json` or use a checkout of the same revision.
+
+```sh
+# Prepare the server without starting it
+node "<plugin-root>/scripts/start-mcp.mjs" --setup
+
+# Optional: download Chromium ahead of the first render
+node "<plugin-root>/scripts/start-mcp.mjs" --install-browser
+```
+
+| Symptom | What to check |
+|---|---|
+| Server missing or `node` / `npm` not found | Check **Customize → Installed** or `copilot plugin list`. Run `node -v` and `npm -v` and restart the app after changing `PATH`. |
+| `401` from `npm.pkg.github.com` or `Cannot find module .../dist/server.js` | Remove the old `npx` or `dist/server.js` entry from your client's MCP settings. The plugin runs `scripts/start-mcp.mjs` instead. |
+| Dependency or build failure | Run `--setup` to see npm or compiler errors. Check your npm registry/proxy and write access to the cache. Failed installs can be retried. |
+| Chromium download blocked | Check your [Playwright proxy or download mirror](https://playwright.dev/docs/browsers#install-behind-a-firewall-or-a-proxy), run `--install-browser`, then retry the render. Use the same `PLAYWRIGHT_BROWSERS_PATH` as the server if you set one. |
+
+To update from GitHub, run `copilot plugin update showrunner@showrunner-plugins` and start a new session.
+
 ## How It Works
 
 ```
@@ -55,94 +110,50 @@ AI Agent ──▶ storyboard JSON ──▶ Showrunner MCP Server
 
 Each scene template builds a paused GSAP timeline. Chart scenes (`chart-bar`, `chart-line`, `chart-donut`) use D3 to construct SVG elements (scales, axes, paths, arcs) then hand off to GSAP for animation. The renderer scrubs `.progress(0..1)` for every frame, screenshots, and encodes. Deterministic — same input always produces the same frames.
 
-## Prerequisites
+## Other clients and local development
 
-- **Node.js** ≥ 20
-- **ffmpeg** on PATH
-- **Playwright Chromium** (auto-installed on first run)
+### Local MCP over stdio
 
-## Install
+For a client without plugin support, clone the repository:
 
-This package is published to [GitHub Packages](https://github.com/JinLee794/Showrunner/packages). Configure npm to use it:
-
-```bash
-# One-time setup: tell npm where to find @jinlee794 packages
-echo "@jinlee794:registry=https://npm.pkg.github.com" >> ~/.npmrc
-
-# Authenticate (use a GitHub PAT with read:packages scope)
-npm login --registry=https://npm.pkg.github.com
-
-# Install globally
-npm install -g @jinlee794/showrunner-mcp
-
-# Or run directly via npx
-npx @jinlee794/showrunner-mcp --help
-```
-
-## Quick Start
-
-### Use via npx (recommended)
-
-```bash
-# Render a storyboard to MP4
-npx @jinlee794/showrunner-mcp render storyboard.json
-
-# Render with options
-npx @jinlee794/showrunner-mcp render storyboard.json --quality high --output output/final.mp4
-
-# Render to GIF
-npx @jinlee794/showrunner-mcp render storyboard.json --gif
-
-# Validate a storyboard without rendering
-npx @jinlee794/showrunner-mcp validate storyboard.json
-
-# List available scene types
-npx @jinlee794/showrunner-mcp scenes
-```
-
-### Use from source
-
-```bash
-# Clone and install
+```sh
 git clone https://github.com/JinLee794/Showrunner.git
 cd Showrunner
-npm install
-
-# Build
-npm run build
-
-# Render the demo storyboard
-npx showrunner render fixtures/demo-storyboard.json
 ```
 
-## Showrunner MCP Server
-
-### stdio (local dev)
-
-```bash
-npx @jinlee794/showrunner-mcp
-```
-
-Agent config (VS Code / Claude Desktop / any MCP client):
+VS Code can use the included [workspace configuration](.vscode/mcp.json) when you open this folder. For clients using `mcpServers`, replace the example path below with the absolute path to your clone. The launcher handles installation and starts stdio; you don't need to run it separately.
 
 ```json
 {
   "mcpServers": {
     "showrunner": {
-      "command": "npx",
-      "args": ["-y", "@jinlee794/showrunner-mcp"],
-      "env": {
-        "npm_config_@jinlee794:registry": "https://npm.pkg.github.com"
-      }
+      "command": "node",
+      "args": ["/absolute/path/to/Showrunner/scripts/start-mcp.mjs"]
     }
   }
 }
 ```
 
+### CLI from source
+
+Run these in the cloned repository to build a local `dist/` instead of using the plugin cache:
+
+```sh
+node scripts/check-dependencies.mjs
+npm ci --ignore-scripts
+npm run build
+node dist/cli.js scenes
+node dist/cli.js validate fixtures/demo-storyboard.json
+node dist/cli.js render fixtures/demo-storyboard.json --quality high --output output/final.mp4
+node dist/cli.js render fixtures/demo-storyboard.json --gif
+```
+
 ### HTTP (remote / Azure)
 
+After building from source, start the HTTP server instead of the stdio launcher:
+
 ```bash
-TRANSPORT=http PORT=8080 npx @jinlee794/showrunner-mcp
+TRANSPORT=http PORT=8080 node dist/server.js
 ```
 
 Agent config:
@@ -267,10 +278,9 @@ export AZURE_SPEECH_TOKEN=<your-token>
 
 # Optional — custom endpoint (sovereign / private cloud)
 export AZURE_SPEECH_ENDPOINT=https://<region>.tts.speech.microsoft.com/
-
-# Install the optional SDK (only needed when narration is enabled)
-npm install microsoft-cognitiveservices-speech-sdk
 ```
+
+The Speech SDK is an optional npm dependency installed by default. Set the credentials in the environment that starts the server, not in the plugin manifest.
 
 ### Storyboard schema additions
 
@@ -326,7 +336,7 @@ npm install microsoft-cognitiveservices-speech-sdk
 ```bash
 # Render video with baked-in voice-over + transcript sidecar
 AZURE_SPEECH_REGION=eastus AZURE_SPEECH_KEY=... \
-  npx showrunner render storyboard.json --output out/brief.mp4
+  node dist/cli.js render storyboard.json --output out/brief.mp4
 # → out/brief.mp4  +  out/brief.vtt
 ```
 
@@ -450,6 +460,7 @@ src/
 ```
 src/
 ├── server.ts                # Showrunner MCP server — stdio + HTTP transports
+├── ffmpeg.ts                # Shared FFmpeg process runner for encoding and narration
 ├── tools/                   # MCP tool handlers
 ├── renderer/
 │   ├── index.ts             # Main render pipeline
@@ -486,9 +497,24 @@ npm start        # node dist/server.js
 npm test         # vitest
 ```
 
+## Dependency checks
+
+All direct npm versions are exact. The plugin and [CI](.github/workflows/dependencies.yml) reject direct dependency ranges, missing SHA-512 integrity metadata, and lockfile sources outside the public npm registry before installation. npm verifies downloaded tarballs against the lockfile; a configured registry mirror must serve the same bytes. The repository lockfile covers plugin and source installs, not transitive resolution by consumers of the separate npm package.
+
+GitHub Actions checks installed npm signatures and available provenance, and compares the lockfile (including development and optional packages) with published npm advisories. These checks run on pull requests, pushes to `main`, daily, and before publishing or generating the catalog. Verification errors or **high/critical** advisories fail the check. Online checks run in CI, not on every plugin launch. They don't cover separately downloaded browser binaries or system ffmpeg.
+
+[Dependabot](.github/dependabot.yml) proposes weekly npm and GitHub Actions updates for review. Review version, source, integrity and permission changes together. Commit `package.json` and `package-lock.json` together for dependency changes, and pin external Actions to full commit SHAs. To repeat the checks from a checkout with access to the public npm registry:
+
+```sh
+node scripts/check-dependencies.mjs
+npm ci --ignore-scripts --no-audit
+npm audit signatures
+npm audit --package-lock-only --include=dev --include=optional --audit-level=high
+```
+
 ## Publishing
 
-Packages are published automatically to **GitHub Packages** via GitHub Actions when you push a version tag.
+The plugin marketplace reads this repository directly. The separate **GitHub Packages** release workflow runs when maintainers push a version tag; it isn't required for plugin installation.
 
 ```bash
 # 1. Bump version (updates package.json and creates a git tag)

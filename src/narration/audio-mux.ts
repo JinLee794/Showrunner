@@ -1,6 +1,8 @@
-import ffmpeg from 'fluent-ffmpeg';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { runFfmpeg } from '../ffmpeg.js';
+
+const mp3Options = ['-c:a', 'libmp3lame', '-b:a', '48k'];
 
 /**
  * Generate a silent MP3 of the given duration in ms.
@@ -8,19 +10,10 @@ import { join } from 'node:path';
  */
 export function generateSilence(outputPath: string, durationMs: number): Promise<void> {
   const seconds = Math.max(0.01, durationMs / 1000);
-  return new Promise<void>((resolve, reject) => {
-    ffmpeg()
-      .input('anullsrc=r=24000:cl=mono')
-      .inputOptions(['-f', 'lavfi', '-t', seconds.toFixed(3)])
-      .audioCodec('libmp3lame')
-      .audioBitrate('48k')
-      .output(outputPath)
-      .on('end', () => resolve())
-      .on('error', (err: Error) =>
-        reject(new Error(`silence generation failed: ${err.message}`)),
-      )
-      .run();
-  });
+  return runFfmpeg('silence generation', [
+    '-f', 'lavfi', '-t', seconds.toFixed(3), '-i', 'anullsrc=r=24000:cl=mono',
+    ...mp3Options,
+  ], outputPath);
 }
 
 /**
@@ -41,20 +34,10 @@ export async function concatAudio(
     .join('\n');
   await writeFile(listPath, listContent, 'utf-8');
 
-  return new Promise<void>((resolve, reject) => {
-    ffmpeg()
-      .input(listPath)
-      .inputOptions(['-f', 'concat', '-safe', '0'])
-      // Re-encode to normalise timebases/bitrates across scenes.
-      .audioCodec('libmp3lame')
-      .audioBitrate('48k')
-      .output(outputPath)
-      .on('end', () => resolve())
-      .on('error', (err: Error) =>
-        reject(new Error(`audio concat failed: ${err.message}`)),
-      )
-      .run();
-  });
+  return runFfmpeg('audio concat', [
+    '-f', 'concat', '-safe', '0', '-i', listPath,
+    ...mp3Options,
+  ], outputPath);
 }
 
 /**
@@ -66,24 +49,8 @@ export function muxAudio(
   audioPath: string,
   outputPath: string,
 ): Promise<void> {
-  return new Promise<void>((resolve, reject) => {
-    ffmpeg()
-      .input(videoPath)
-      .input(audioPath)
-      .outputOptions([
-        '-map', '0:v:0',
-        '-map', '1:a:0',
-        '-c:v', 'copy',
-        '-c:a', 'aac',
-        '-b:a', '192k',
-        '-shortest',
-        '-movflags', '+faststart',
-      ])
-      .output(outputPath)
-      .on('end', () => resolve())
-      .on('error', (err: Error) =>
-        reject(new Error(`audio mux failed: ${err.message}`)),
-      )
-      .run();
-  });
+  return runFfmpeg('audio mux', [
+    '-i', videoPath, '-i', audioPath, '-map', '0:v:0', '-map', '1:a:0',
+    '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart',
+  ], outputPath);
 }

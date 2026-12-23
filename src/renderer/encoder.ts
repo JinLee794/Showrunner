@@ -1,4 +1,5 @@
-import ffmpeg from 'fluent-ffmpeg';
+import { join } from 'node:path';
+import { runFfmpeg } from '../ffmpeg.js';
 import type { RenderQuality } from '../types/index.js';
 
 export interface EncodeOptions {
@@ -33,25 +34,11 @@ export function encodeVideo(options: EncodeOptions): Promise<void> {
   const { frameDir, framePattern, fps, width, height, quality, outputPath } = options;
 
   const crf = quality === 'high' ? 18 : quality === 'medium' ? 23 : 28;
-  const inputPattern = `${frameDir}/${framePattern}`;
-
-  return new Promise<void>((resolve, reject) => {
-    ffmpeg()
-      .input(inputPattern)
-      .inputFPS(fps)
-      .videoCodec('libx264')
-      .outputOptions([
-        `-crf ${crf}`,
-        '-pix_fmt yuv420p',
-        `-s ${width}x${height}`,
-        '-preset medium',
-        '-movflags +faststart',
-      ])
-      .output(outputPath)
-      .on('end', () => resolve())
-      .on('error', (err: Error) => reject(new Error(`ffmpeg encoding failed: ${err.message}`)))
-      .run();
-  });
+  return runFfmpeg('ffmpeg encoding', [
+    '-r', String(fps), '-i', join(frameDir, framePattern),
+    '-c:v', 'libx264', '-crf', String(crf), '-pix_fmt', 'yuv420p',
+    '-s', `${width}x${height}`, '-preset', 'medium', '-movflags', '+faststart',
+  ], outputPath);
 }
 
 /**
@@ -59,13 +46,12 @@ export function encodeVideo(options: EncodeOptions): Promise<void> {
  */
 export function encodeGif(options: GifEncodeOptions): Promise<void> {
   const {
-    frameDir, framePattern, fps, width, height, outputPath,
+    frameDir, framePattern, fps, outputPath,
     gifWidth = 640,
     speed = 1,
     maxColors = 128,
   } = options;
 
-  const inputPattern = `${frameDir}/${framePattern}`;
   const effectiveFps = Math.min(Math.round(fps * speed), 50); // GIF viewers cap ~50fps
   const scaleFilter = `scale=${gifWidth}:-1:flags=lanczos`;
 
@@ -79,15 +65,8 @@ export function encodeGif(options: GifEncodeOptions): Promise<void> {
     '[s1][p]paletteuse=dither=bayer:bayer_scale=3',
   ].filter(Boolean).join(',');
 
-  return new Promise<void>((resolve, reject) => {
-    ffmpeg()
-      .input(inputPattern)
-      .inputFPS(fps)
-      .complexFilter(filtergraph)
-      .outputOptions(['-loop', '0'])
-      .output(outputPath)
-      .on('end', () => resolve())
-      .on('error', (err: Error) => reject(new Error(`ffmpeg GIF encoding failed: ${err.message}`)))
-      .run();
-  });
+  return runFfmpeg('ffmpeg GIF encoding', [
+    '-r', String(fps), '-i', join(frameDir, framePattern),
+    '-filter_complex', filtergraph, '-loop', '0',
+  ], outputPath);
 }

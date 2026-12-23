@@ -99,17 +99,18 @@ if (command === 'render') {
   await import('./server.js');
 
 } else {
-  console.log(`showrunner v0.1.0 — Storyboard JSON in, MP4 out.
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  console.log(`showrunner v${version} — Storyboard JSON in, MP4 out.
 
 Usage:
-  npx showrunner-mcp                       Start MCP server (stdio)
-  npx showrunner-mcp serve                 Start MCP server (stdio, or set TRANSPORT=http)
-  npx showrunner-mcp render <file.json>    Render storyboard to MP4
-    --output <path>                        Output file path
-    --quality <high|medium|fast>           Render quality (default: medium)
-    --gif                                  Output as GIF instead of MP4
-  npx showrunner-mcp validate <file.json>  Validate a storyboard JSON file
-  npx showrunner-mcp scenes                List available scene types
+  showrunner-mcp                       Start MCP server (stdio)
+  showrunner-mcp serve                 Start MCP server (stdio, or set TRANSPORT=http)
+  showrunner-mcp render <file.json>    Render storyboard to MP4
+    --output <path>                    Output file path
+    --quality <high|medium|fast>       Render quality (default: medium)
+    --gif                              Output as GIF instead of MP4
+  showrunner-mcp validate <file.json>  Validate a storyboard JSON file
+  showrunner-mcp scenes                List available scene types
 
 Voice-over (optional):
   Add a \`narration\` block and per-scene \`voiceover\` fields to your storyboard, then set:
