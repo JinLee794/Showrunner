@@ -1,24 +1,19 @@
 <div align="center">
-  <img src="https://raw.githubusercontent.com/JinLee794/Showrunner/main/docs/assets/avatar.png" width="160" />
+  <img src="docs/assets/avatar.png" alt="" width="96" />
   <h1>Showrunner</h1>
-  <p><strong>Your AI crew's cinematographer.</strong> Send a storyboard JSON, get back an MP4 with spring-based motion, animated charts, and professional pacing.</p>
+  <p>Turn a JSON storyboard into an animated MP4, GIF, or interactive HTML preview.</p>
   <p>
-    <code>MCP stdio</code> for local dev &nbsp;·&nbsp; <code>MCP HTTP</code> for Azure &nbsp;·&nbsp; same tools, same storyboard
+    <a href="#install-the-github-copilot-plugin"><strong>Install the Copilot plugin</strong></a> &nbsp;·&nbsp;
+    <a href="docs/scene-catalog.md">Browse the scene catalog</a> &nbsp;·&nbsp;
+    <a href="fixtures/sample-storyboard.json">See a sample storyboard</a>
   </p>
-  <p>
-    <a href="https://github.com/JinLee794/Showrunner/blob/main/docs/scene-catalog.md"><strong>📖 Browse the Scene Catalog</strong></a> — animated GIF previews, data schemas, and sample JSON for every scene type
-  </p>
-  <br/>
-  <a href="https://github.com/JinLee794/Showrunner/blob/main/docs/assets/showrunner-showcase.mp4">
-    <img src="https://raw.githubusercontent.com/JinLee794/Showrunner/main/docs/assets/showrunner-showcase.gif" alt="Showrunner showcase video" width="640" />
+  <a href="docs/assets/orbital-echo.mp4?raw=true">
+    <img src="docs/assets/orbital-echo.webp" width="768" alt="Orbital Echo: a flight past a ringed planet, over ice ridges, and into a glowing orbital array" />
   </a>
-  <br/>
-  <sub>▶ Click for full video</sub>
+  <p><a href="docs/assets/orbital-echo.mp4?raw=true"><strong>Watch Orbital Echo with sound</strong></a> &nbsp;·&nbsp; 40 seconds &nbsp;·&nbsp; 720p MP4</p>
 </div>
 
----
-
-No Remotion. No subscription. No framework lock-in. Just Playwright frames, GSAP timelines, D3 charts, and ffmpeg encoding.
+*Orbital Echo* pairs Showrunner’s titles, charts, and counters with custom WebGL scenes and an original score. For a video you can make with the built-in templates alone, see the [template showcase](docs/assets/showrunner-showcase.mp4?raw=true) and [example storyboard](fixtures/showcase-storyboard.json).
 
 ## Install the GitHub Copilot plugin
 
@@ -76,6 +71,14 @@ node "<plugin-root>/scripts/start-mcp.mjs" --install-browser
 To update from GitHub, run `copilot plugin update showrunner@showrunner-plugins` and start a new session.
 
 ## How It Works
+
+<p align="center">
+  <img src="docs/assets/signal-field.jpg" width="32%" alt="A gold and blue particle field traces a signal" />
+  <img src="docs/assets/orbital-array.jpg" width="32%" alt="Interlocking metal rings orbit a luminous core above an ice field" />
+  <img src="docs/assets/glass-ribbon.jpg" width="32%" alt="A cyan and magenta glass ribbon twists into a knot" />
+</p>
+
+These custom graphics are examples, not built-in scene types. They use the same timing rule as the templates: draw the scene at a specific point in time so the renderer can capture each frame in order.
 
 ```
 AI Agent ──▶ storyboard JSON ──▶ Showrunner MCP Server
@@ -494,7 +497,7 @@ src/
 npm run build    # tsc + copy templates/themes to dist/
 npm run dev      # tsc --watch
 npm start        # node dist/server.js
-npm test         # vitest
+npm test         # Vitest 4 (Node 20.19+, 22.12+, or 24+ LTS)
 ```
 
 ## Dependency checks
