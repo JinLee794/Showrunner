@@ -11,6 +11,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { expect, it } from 'vitest';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const scratch = process.env.RUNNER_TEMP || tmpdir();
 const clientInfo = { name: 'startup-test', version: '1' };
 
 it.each([
@@ -18,7 +19,7 @@ it.each([
   ['registry.npmjs.org', (_, lock) => { lock.packages['node_modules/d3-array'].resolved = 'https://example.invalid/d3-array.tgz'; }],
   ['SHA-512', (_, lock) => { delete lock.packages['node_modules/d3-array'].integrity; }],
 ])('rejects an untrusted install before npm runs: %s', (message, change) => {
-  const home = mkdtempSync(join(tmpdir(), 'showrunner policy-'));
+  const home = mkdtempSync(join(scratch, 'showrunner policy-'));
   try {
     mkdirSync(join(home, 'scripts'));
     for (const script of ['start-mcp.mjs', 'check-dependencies.mjs']) {
@@ -41,7 +42,7 @@ it.each([
 });
 
 it('recovers from failed setup and starts the plugin cold and warm without browser downloads', async () => {
-  const home = mkdtempSync(join(tmpdir(), 'showrunner user-'));
+  const home = mkdtempSync(join(scratch, 'showrunner user-'));
   const { command, args } = JSON.parse(readFileSync(join(root, 'plugin.json'), 'utf8')).mcpServers.showrunner;
   const launcher = args.map(arg => arg.replace('${PLUGIN_ROOT}', root));
   // Windows runners set NPM_CONFIG_CACHE. Node passes only the first spelling
@@ -68,7 +69,7 @@ it('recovers from failed setup and starts the plugin cold and warm without brows
       const errors = [];
       client.onerror = error => errors.push(error.message);
       try {
-        await client.connect(new StdioClientTransport({ command, args: launcher, cwd: home, env: environment }));
+        await client.connect(new StdioClientTransport({ command, args: launcher, cwd: scratch, env: environment }));
         const { tools } = await client.listTools();
         expect(tools.map(tool => tool.name)).toContain('render_video');
         expect(tools.find(tool => tool.name === 'render_scene')?.inputSchema.properties.assets)
@@ -90,7 +91,7 @@ it('recovers from failed setup and starts the plugin cold and warm without brows
       }
     }
   } finally {
-    rmSync(home, { recursive: true, force: true });
+    rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
   }
 }, 90_000);
 
