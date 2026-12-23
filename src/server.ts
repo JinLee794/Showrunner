@@ -30,7 +30,7 @@ function createServer(): McpServer {
     renderVideoTool.name,
     renderVideoTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       outputPath: z.string().optional(),
       quality: z.enum(['high', 'medium', 'fast']).optional(),
     },
@@ -42,8 +42,8 @@ function createServer(): McpServer {
     renderSceneTool.name,
     renderSceneTool.description,
     {
-      scene: z.record(z.unknown()),
-      assets: z.record(z.string()).optional(),
+      scene: z.record(z.string(), z.unknown()),
+      assets: z.record(z.string(), z.string()).optional(),
       theme: z.string().optional(),
       resolution: z.array(z.number()).optional(),
       fps: z.number().optional(),
@@ -57,7 +57,7 @@ function createServer(): McpServer {
     validateStoryboardTool.name,
     validateStoryboardTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
     },
     async (args) => handleValidateStoryboard(args)
   );
@@ -67,7 +67,7 @@ function createServer(): McpServer {
     previewStoryboardTool.name,
     previewStoryboardTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       outputPath: z.string().optional(),
     },
     async (args) => handlePreviewStoryboard(args)
@@ -78,7 +78,7 @@ function createServer(): McpServer {
     renderGifTool.name,
     renderGifTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       outputPath: z.string().optional(),
       quality: z.enum(['high', 'medium', 'fast']).optional(),
       width: z.number().optional(),
@@ -101,7 +101,7 @@ function createServer(): McpServer {
     synthesizeNarrationTool.name,
     synthesizeNarrationTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       audioOutputPath: z.string().optional(),
       transcriptBasePath: z.string().optional(),
     },

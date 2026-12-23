@@ -62,7 +62,10 @@ it('recovers from failed setup and starts the plugin cold and warm without brows
       client.onerror = error => errors.push(error.message);
       try {
         await client.connect(new StdioClientTransport({ command, args: launcher, cwd: home, env: environment }));
-        expect((await client.listTools()).tools.map(tool => tool.name)).toContain('render_video');
+        const { tools } = await client.listTools();
+        expect(tools.map(tool => tool.name)).toContain('render_video');
+        expect(tools.find(tool => tool.name === 'render_scene')?.inputSchema.properties.assets)
+          .toMatchObject({ type: 'object', additionalProperties: { type: 'string' } });
         const outputPath = join(home, 'preview.html');
         const result = await client.callTool({
           name: 'preview_storyboard',
