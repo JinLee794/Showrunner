@@ -1,0 +1,16 @@
+{
+  "name": "showrunner",
+  "description": "Storyboard authoring skill and local Showrunner MCP server for MP4, GIF, and HTML previews.",
+  "author": { "name": "JinLee794" },
+  "repository": "https://github.com/JinLee794/Showrunner",
+  "license": "MIT",
+  "skills": [".github/skills/"],
+  "mcpServers": {
+    "showrunner": {
+      "type": "local",
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/scripts/start-mcp.mjs"],
+      "tools": ["*"]
+    }
+  }
+}

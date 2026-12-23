@@ -815,8 +815,7 @@ Transition types affect the exit/entrance transforms:
 | Package | Purpose | License |
 |---|---|---|
 | `playwright` | Headless Chromium for frame capture | Apache 2.0 |
-| `fluent-ffmpeg` | Video encoding wrapper | MIT |
-| `ffmpeg` (system) | H.264 encoding | LGPL (CLI, not linked) |
+| `ffmpeg` (system) | H.264, GIF, MP3 and AAC encoding via Node.js `spawn` | Build-dependent (CLI, not linked) |
 | `gsap` | Animation engine (timelines, easing, stagger) | No-charge license |
 | `gsap` plugins | SplitText, DrawSVG (optional, premium) | GSAP Club ($99/yr) |
 | `handlebars` | HTML template rendering | MIT |

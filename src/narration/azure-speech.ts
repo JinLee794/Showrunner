@@ -117,7 +117,7 @@ export async function synthesizeVoiceover(
   const sdk = await loadSpeechSdk();
   if (!sdk) {
     throw new Error(
-      "Azure Speech SDK not installed. Run `npm install microsoft-cognitiveservices-speech-sdk` to enable narration.",
+      'Azure Speech SDK not installed. Install the locked optional dependencies with `npm ci --ignore-scripts --include=optional` in a source checkout.',
     );
   }
   const speechConfig = buildSpeechConfig(sdk, creds);

@@ -9,7 +9,7 @@ set -e
 # 3. Use the generated transcript for accessibility / search indexing
 #
 # Prerequisites:
-#   - npm install microsoft-cognitiveservices-speech-sdk
+#   - npm ci --ignore-scripts --include=optional
 #   - export AZURE_SPEECH_REGION=<region> AZURE_SPEECH_KEY=<key>
 #
 # Usage:

@@ -112,7 +112,7 @@ export const SceneSchema = z.object({
   type: SceneTypeSchema,
   duration: z.number().min(0.5).max(120),
   transition: TransitionTypeSchema.optional(),
-  data: z.record(z.unknown()),
+  data: z.record(z.string(), z.unknown()),
   animation: AnimationOverridesSchema.optional(),
   notes: z.string().optional(),
   /** Optional scene-level narration. Rendered only when narration is enabled. */
@@ -159,7 +159,7 @@ export const StoryboardSchema = z.object({
   resolution: z.tuple([z.number().positive(), z.number().positive()]).optional().default([1920, 1080]),
   scenes: z.array(SceneSchema).min(1),
   branding: BrandingSchema.optional(),
-  assets: z.record(z.string()).optional(),
+  assets: z.record(z.string(), z.string()).optional(),
   /** Optional voice-over / transcript configuration. */
   narration: NarrationConfigSchema.optional(),
 });
@@ -257,7 +257,7 @@ export const TableDataSchema = z.object({
     label: z.string(),
     width: z.string().optional(),
   })),
-  rows: z.array(z.record(z.string())),
+  rows: z.array(z.record(z.string(), z.string())),
   highlightRows: z.array(z.number()).optional(),
 });
 

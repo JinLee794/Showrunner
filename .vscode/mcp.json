@@ -2,7 +2,7 @@
   "servers": {
     "showrunner": {
       "command": "node",
-      "args": ["dist/server.js"],
+      "args": ["${workspaceFolder}/scripts/start-mcp.mjs"],
       "cwd": "${workspaceFolder}"
     }
   }

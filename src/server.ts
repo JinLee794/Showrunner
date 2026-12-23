@@ -1,6 +1,8 @@
+import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { z } from 'zod';
 import express from 'express';
 import { Renderer } from './renderer/index.js';
@@ -15,11 +17,12 @@ import { handleSynthesizeNarration, synthesizeNarrationTool } from './tools/synt
 
 const pool = new BrowserPool();
 const renderer = new Renderer(pool);
+const { version } = createRequire(import.meta.url)('../package.json');
 
 function createServer(): McpServer {
   const server = new McpServer({
     name: 'showrunner',
-    version: '0.1.0',
+    version,
   });
 
   // render_video
@@ -27,7 +30,7 @@ function createServer(): McpServer {
     renderVideoTool.name,
     renderVideoTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       outputPath: z.string().optional(),
       quality: z.enum(['high', 'medium', 'fast']).optional(),
     },
@@ -39,8 +42,8 @@ function createServer(): McpServer {
     renderSceneTool.name,
     renderSceneTool.description,
     {
-      scene: z.record(z.unknown()),
-      assets: z.record(z.string()).optional(),
+      scene: z.record(z.string(), z.unknown()),
+      assets: z.record(z.string(), z.string()).optional(),
       theme: z.string().optional(),
       resolution: z.array(z.number()).optional(),
       fps: z.number().optional(),
@@ -54,7 +57,7 @@ function createServer(): McpServer {
     validateStoryboardTool.name,
     validateStoryboardTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
     },
     async (args) => handleValidateStoryboard(args)
   );
@@ -64,7 +67,7 @@ function createServer(): McpServer {
     previewStoryboardTool.name,
     previewStoryboardTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       outputPath: z.string().optional(),
     },
     async (args) => handlePreviewStoryboard(args)
@@ -75,7 +78,7 @@ function createServer(): McpServer {
     renderGifTool.name,
     renderGifTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       outputPath: z.string().optional(),
       quality: z.enum(['high', 'medium', 'fast']).optional(),
       width: z.number().optional(),
@@ -98,7 +101,7 @@ function createServer(): McpServer {
     synthesizeNarrationTool.name,
     synthesizeNarrationTool.description,
     {
-      storyboard: z.record(z.unknown()),
+      storyboard: z.record(z.string(), z.unknown()),
       audioOutputPath: z.string().optional(),
       transcriptBasePath: z.string().optional(),
     },
@@ -111,8 +114,6 @@ function createServer(): McpServer {
 async function main() {
   const transport = process.env.TRANSPORT || 'stdio';
 
-  const server = createServer();
-
   if (transport === 'http') {
     const app = express();
     app.use(express.json());
@@ -121,29 +122,27 @@ async function main() {
     const sessions = new Map<string, StreamableHTTPServerTransport>();
 
     app.post('/mcp', async (req, res) => {
-      const sessionId = req.headers['mcp-session-id'] as string | undefined;
-      let httpTransport: StreamableHTTPServerTransport;
-
-      if (sessionId && sessions.has(sessionId)) {
-        httpTransport = sessions.get(sessionId)!;
-      } else {
-        httpTransport = new StreamableHTTPServerTransport({
+      const sessionId = req.get('mcp-session-id');
+      if (sessionId) {
+        const existing = sessions.get(sessionId);
+        if (!existing) {
+          res.status(404).json({ error: 'Unknown session. Initialize a new session.' });
+          return;
+        }
+        await existing.handleRequest(req, res, req.body);
+      } else if (isInitializeRequest(req.body)) {
+        const httpTransport = new StreamableHTTPServerTransport({
           sessionIdGenerator: () => crypto.randomUUID(),
+          onsessioninitialized: id => { sessions.set(id, httpTransport); },
         });
-        await server.connect(httpTransport);
-        // Store session after connection so we can retrieve the generated ID
         httpTransport.onclose = () => {
-          const sid = [...sessions.entries()].find(([, v]) => v === httpTransport)?.[0];
-          if (sid) sessions.delete(sid);
+          if (httpTransport.sessionId) sessions.delete(httpTransport.sessionId);
         };
-      }
-
-      await httpTransport.handleRequest(req, res, req.body);
-
-      // Store by session ID from response header
-      const respSessionId = res.getHeader('mcp-session-id') as string | undefined;
-      if (respSessionId && !sessions.has(respSessionId)) {
-        sessions.set(respSessionId, httpTransport);
+        // Each SDK server owns one transport. Only the renderer is shared.
+        await createServer().connect(httpTransport);
+        await httpTransport.handleRequest(req, res, req.body);
+      } else {
+        res.status(400).json({ error: 'No session. Send an initialize request first via POST /mcp.' });
       }
     });
 
@@ -179,7 +178,7 @@ async function main() {
   } else {
     // stdio transport
     const stdioTransport = new StdioServerTransport();
-    await server.connect(stdioTransport);
+    await createServer().connect(stdioTransport);
     console.error('Showrunner — stdio transport ready');
   }
 
@@ -192,6 +191,7 @@ async function main() {
 
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+  if (transport !== 'http') process.stdin.once('end', shutdown);
 }
 
 main().catch((err) => {

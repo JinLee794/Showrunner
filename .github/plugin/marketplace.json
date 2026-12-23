@@ -1,0 +1,11 @@
+{
+  "name": "showrunner-plugins",
+  "owner": { "name": "JinLee794" },
+  "plugins": [
+    {
+      "name": "showrunner",
+      "description": "Create, validate, preview, and render video storyboards with the Showrunner skill and MCP server.",
+      "source": "./"
+    }
+  ]
+}
